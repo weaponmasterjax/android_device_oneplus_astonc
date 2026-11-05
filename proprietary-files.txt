@@ -1303,8 +1303,13 @@ odm/etc/irissoft_AA551_P_3_A0004_dsc_cmd_mode_panel.dat
 odm/etc/irissoft_AA551_P_3_A0004_dsc_cmd_mode_panel.fw
 odm/etc/irissoft_AA551_P_3_A0004_dsc_cmd_mode_panel.xml
 
-# Display (Pixelworks firmware)
+# Display (Pixelworks Iris 7P firmware)
+odm/firmware/iris7p.fw
+odm/firmware/iris7p_ccf1.fw
+odm/firmware/iris7p_ccf2.fw
+odm/firmware/iris7p_ccf3.fw
 odm/firmware/pxlw_i7p_panel_AA551_P_3_A0004_dsc_cmd.fw
+odm/firmware/pxlw_i7p_vtdr6130_fhd_plus_vid.fw
 
 # Display calibration data
 vendor/etc/display/qdcm_calib_data_AA551_P_3_A0004_dsc_cmd_mode_panel.json
