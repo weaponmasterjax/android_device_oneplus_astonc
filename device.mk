@@ -24,6 +24,11 @@ PRODUCT_PACKAGES += \
     sr_models.bin_symlink \
     sr_ref_models.bin_symlink
 
+# APS P010 over-walk fix (GOT-interposer loaded into com.oplus.camera via libAlgoProcess.so
+# DT_NEEDED — see device/oneplus/astonc/apsfixup + extract-files.py .add_needed).
+PRODUCT_PACKAGES += \
+    libapsfixup
+
 # Display
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/display/displayconfig.xml:$(TARGET_COPY_OUT_VENDOR)/etc/displayconfig/display_id_4630946607878435459.xml

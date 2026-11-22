@@ -22,6 +22,7 @@ from extract_utils_oplus import (
 
 
 namespace_imports = [
+    'device/oneplus/astonc',
     'hardware/oplus',
     'hardware/pixelworks/interfaces',
     'hardware/qcom-caf/sm8550',
@@ -47,7 +48,8 @@ blob_fixups: blob_fixups_user_type = {
     'odm/etc/resourcemanager.xml': blob_fixup()
         .regex_replace('<speaker_protection_enabled>1</speaker_protection_enabled>', '<speaker_protection_enabled>0</speaker_protection_enabled>'),
     'odm/lib64/libAlgoProcess.so': blob_fixup()
-        .replace_needed('android.hardware.graphics.common-V3-ndk.so', 'android.hardware.graphics.common-V7-ndk.so'),
+        .replace_needed('android.hardware.graphics.common-V3-ndk.so', 'android.hardware.graphics.common-V7-ndk.so')
+        .add_needed('libapsfixup.so'),
     (
         'odm/lib64/libEIS.so',
         'odm/lib64/libHIS.so',
