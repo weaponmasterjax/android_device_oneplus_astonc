@@ -221,4 +221,39 @@
         <item>8</item>
     </string-array>
 
+    <!-- Touch Gestures -->
+    <string-array name="touch_gesture_action_entries" translatable="false">
+        <item>@string/gesture_action_disabled</item>
+        <item>@string/gesture_action_flashlight</item>
+        <item>@string/gesture_action_camera</item>
+        <item>@string/gesture_action_browser</item>
+        <item>@string/gesture_action_dialer</item>
+        <item>@string/gesture_action_email</item>
+        <item>@string/gesture_action_messages</item>
+        <item>@string/gesture_action_play_pause_music</item>
+        <item>@string/gesture_action_previous_track</item>
+        <item>@string/gesture_action_next_track</item>
+        <item>@string/gesture_action_volume_down</item>
+        <item>@string/gesture_action_volume_up</item>
+        <item>@string/gesture_action_ambient_display</item>
+        <item>@string/gesture_action_wake_device</item>
+    </string-array>
+
+    <string-array name="touch_gesture_action_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+        <item>11</item>
+        <item>12</item>
+        <item>13</item>
+    </string-array>
+
 </resources>

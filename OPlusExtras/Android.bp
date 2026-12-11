@@ -24,6 +24,7 @@ android_app {
         "androidx.core_core",
         "androidx.preference_preference",
         "particles",
+        "vendor.oplus.hardware.touch-V2-java",
     ],
 
     resource_dirs: ["res"],

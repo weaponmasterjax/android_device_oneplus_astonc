@@ -159,6 +159,44 @@
     <string name="tp_edge_limit_mode_summary">禁用触摸屏边缘限制</string>
     <string name="touch_gesture_settings_title">触摸手势</string>
     <string name="touch_gesture_settings_summary">打开内置触摸手势配置</string>
+    <string name="touch_gesture_master_title">启用熄屏手势</string>
+    <string name="touch_gesture_master_summary">允许在屏幕关闭时通过手势触发操作</string>
+    <string name="touch_gesture_options_category">选项</string>
+    <string name="touch_gesture_haptic_title">触感反馈</string>
+    <string name="touch_gesture_haptic_summary">识别到手势时振动反馈</string>
+    <string name="touch_gesture_proximity_title">防误触检测</string>
+    <string name="touch_gesture_proximity_summary">触发手势前检测距离传感器是否被遮挡</string>
+    <string name="touch_gesture_gestures_category">手势列表</string>
+    <string name="touch_gesture_hal_unavailable">触摸 HAL 服务不可用</string>
+
+    <string name="gesture_up_vee_title">画 V</string>
+    <string name="gesture_down_vee_title">画 ^</string>
+    <string name="gesture_left_vee_title">画 &gt;</string>
+    <string name="gesture_right_vee_title">画 &lt;</string>
+    <string name="gesture_circle_title">画 O</string>
+    <string name="gesture_double_swipe_title">双指下滑</string>
+    <string name="gesture_left_to_right_title">单指右滑</string>
+    <string name="gesture_right_to_left_title">单指左滑</string>
+    <string name="gesture_up_to_down_title">单指下滑</string>
+    <string name="gesture_down_to_up_title">单指上滑</string>
+    <string name="gesture_letter_m_title">画 M</string>
+    <string name="gesture_letter_w_title">画 W</string>
+    <string name="gesture_single_tap_title">单击屏幕</string>
+
+    <string name="gesture_action_disabled">无操作</string>
+    <string name="gesture_action_flashlight">开关手电筒</string>
+    <string name="gesture_action_camera">打开相机</string>
+    <string name="gesture_action_browser">打开浏览器</string>
+    <string name="gesture_action_dialer">打开拨号</string>
+    <string name="gesture_action_email">打开邮件</string>
+    <string name="gesture_action_messages">打开短信</string>
+    <string name="gesture_action_play_pause_music">播放/暂停音乐</string>
+    <string name="gesture_action_previous_track">上一首</string>
+    <string name="gesture_action_next_track">下一首</string>
+    <string name="gesture_action_volume_down">降低音量</string>
+    <string name="gesture_action_volume_up">提高音量</string>
+    <string name="gesture_action_ambient_display">息屏显示预览</string>
+    <string name="gesture_action_wake_device">唤醒屏幕</string>
 
     <!-- UiBench -->
     <string name="category_uibench">抖动</string>

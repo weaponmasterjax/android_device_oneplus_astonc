@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    android:title="@string/touch_gesture_settings_title">
+
+    <SwitchPreferenceCompat
+        android:key="touch_gesture_master"
+        android:title="@string/touch_gesture_master_title"
+        android:summary="@string/touch_gesture_master_summary"
+        android:persistent="false" />
+
+    <PreferenceCategory
+        android:key="touch_gesture_options"
+        android:title="@string/touch_gesture_options_category">
+
+        <SwitchPreferenceCompat
+            android:key="touch_gesture_haptic"
+            android:title="@string/touch_gesture_haptic_title"
+            android:summary="@string/touch_gesture_haptic_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
+            android:key="touch_gesture_proximity"
+            android:title="@string/touch_gesture_proximity_title"
+            android:summary="@string/touch_gesture_proximity_summary"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="touch_gesture_list"
+        android:title="@string/touch_gesture_gestures_category">
+
+        <ListPreference
+            android:key="gesture_up_vee"
+            android:title="@string/gesture_up_vee_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_down_vee"
+            android:title="@string/gesture_down_vee_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_left_vee"
+            android:title="@string/gesture_left_vee_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_right_vee"
+            android:title="@string/gesture_right_vee_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_circle"
+            android:title="@string/gesture_circle_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_double_swipe"
+            android:title="@string/gesture_double_swipe_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_left_to_right"
+            android:title="@string/gesture_left_to_right_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_right_to_left"
+            android:title="@string/gesture_right_to_left_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_up_to_down"
+            android:title="@string/gesture_up_to_down_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_down_to_up"
+            android:title="@string/gesture_down_to_up_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_letter_m"
+            android:title="@string/gesture_letter_m_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_letter_w"
+            android:title="@string/gesture_letter_w_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+
+        <ListPreference
+            android:key="gesture_single_tap"
+            android:title="@string/gesture_single_tap_title"
+            android:entries="@array/touch_gesture_action_entries"
+            android:entryValues="@array/touch_gesture_action_values"
+            android:defaultValue="0"
+            android:summary="%s"
+            android:persistent="false" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

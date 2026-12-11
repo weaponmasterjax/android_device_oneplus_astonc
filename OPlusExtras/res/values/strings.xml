@@ -160,6 +160,44 @@
     <string name="tp_edge_limit_mode_summary">Disable the touchpanels edge limit</string>
     <string name="touch_gesture_settings_title">Touch gestures</string>
     <string name="touch_gesture_settings_summary">Open built-in touchscreen gesture configuration</string>
+    <string name="touch_gesture_master_title">Enable screen-off gestures</string>
+    <string name="touch_gesture_master_summary">Allow drawing gestures while the screen is off</string>
+    <string name="touch_gesture_options_category">Options</string>
+    <string name="touch_gesture_haptic_title">Haptic feedback</string>
+    <string name="touch_gesture_haptic_summary">Vibrate when a gesture is recognized</string>
+    <string name="touch_gesture_proximity_title">Pocket check</string>
+    <string name="touch_gesture_proximity_summary">Verify proximity sensor is uncovered before triggering</string>
+    <string name="touch_gesture_gestures_category">Gestures</string>
+    <string name="touch_gesture_hal_unavailable">Touch HAL service is unavailable</string>
+
+    <string name="gesture_up_vee_title">Down arrow (V)</string>
+    <string name="gesture_down_vee_title">Up arrow (^)</string>
+    <string name="gesture_left_vee_title">Right arrow (&gt;)</string>
+    <string name="gesture_right_vee_title">Left arrow (&lt;)</string>
+    <string name="gesture_circle_title">Letter O</string>
+    <string name="gesture_double_swipe_title">Two fingers down swipe</string>
+    <string name="gesture_left_to_right_title">One finger right swipe</string>
+    <string name="gesture_right_to_left_title">One finger left swipe</string>
+    <string name="gesture_up_to_down_title">One finger down swipe</string>
+    <string name="gesture_down_to_up_title">One finger up swipe</string>
+    <string name="gesture_letter_m_title">Letter M</string>
+    <string name="gesture_letter_w_title">Letter W</string>
+    <string name="gesture_single_tap_title">Single tap</string>
+
+    <string name="gesture_action_disabled">Disabled</string>
+    <string name="gesture_action_flashlight">Toggle flashlight</string>
+    <string name="gesture_action_camera">Open camera</string>
+    <string name="gesture_action_browser">Open browser</string>
+    <string name="gesture_action_dialer">Open dialer</string>
+    <string name="gesture_action_email">Open email</string>
+    <string name="gesture_action_messages">Open messages</string>
+    <string name="gesture_action_play_pause_music">Play/pause music</string>
+    <string name="gesture_action_previous_track">Previous track</string>
+    <string name="gesture_action_next_track">Next track</string>
+    <string name="gesture_action_volume_down">Volume down</string>
+    <string name="gesture_action_volume_up">Volume up</string>
+    <string name="gesture_action_ambient_display">Ambient display</string>
+    <string name="gesture_action_wake_device">Wake device</string>
 
     <!-- UiBench -->
     <string name="category_uibench">UiBench</string>

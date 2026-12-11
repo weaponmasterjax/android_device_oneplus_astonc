@@ -85,6 +85,6 @@
     <string name="config_DolbyStartActivity" translatable="false">com.dolby.daxappui.MainActivity</string>
 
     <!-- Touch Gestures -->
-    <string name="config_TouchGesturePackage" translatable="false">com.android.touch.gestures</string>
-    <string name="config_TouchGestureStartActivity" translatable="false">com.android.touch.gestures.TouchscreenGestureSettings</string>
+    <string name="config_TouchGesturePackage" translatable="false">org.lineageos.settings</string>
+    <string name="config_TouchGestureStartActivity" translatable="false">org.lineageos.settings.touchgesture.TouchGestureSettingsActivity</string>
 </resources>

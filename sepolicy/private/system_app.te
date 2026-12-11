@@ -1,1 +1,2 @@
 set_prop(system_app, oplus_iris_prop)
+hal_client_domain(system_app, vendor_hal_oplus_touch)

@@ -20,6 +20,7 @@ import org.lineageos.settings.preferences.*;
 import org.lineageos.settings.refreshrate.RefreshUtils;
 import org.lineageos.settings.memc.MemcUtils;
 import org.lineageos.settings.services.FPSInfoService;
+import org.lineageos.settings.touchgesture.TouchGestureHal;
 
 public class Startup extends BroadcastReceiver {
 
@@ -33,6 +34,7 @@ public class Startup extends BroadcastReceiver {
         OPlusExtras.restoreSliderStates(context);
         RefreshUtils.startService(context);
         MemcUtils.startService(context);
+        TouchGestureHal.restoreAsync(context);
         VibratorStrengthPreference.restore(context);
 
         boolean enabled = false;

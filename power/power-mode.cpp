@@ -20,6 +20,7 @@
 #include <android-base/logging.h>
 #include <linux/input.h>
 #include <android/binder_manager.h>
+#include <cstdlib>
 
 namespace aidl {
 namespace google {
@@ -28,8 +29,7 @@ namespace power {
 namespace impl {
 namespace pixel {
 
-#define DOBULE_TAP_INDEP_ENABLED 1 << 1
-#define DOBULE_TAP_INDEP_DISABLED 1 << 16 
+static constexpr int kDoubleTapGestureBit = 1 << 1;
 
 using ::aidl::android::hardware::power::Mode;
 
@@ -52,12 +52,39 @@ bool setDeviceSpecificMode(Mode type, bool enabled) {
             const std::string instance = std::string() + IOplusTouch::descriptor + "/default";
             mTouchService = IOplusTouch::fromBinder(
                 ndk::SpAIBinder(AServiceManager_waitForService(instance.c_str())));
+            if (!mTouchService) {
+                LOG(ERROR) << "Failed to acquire IOplusTouch service for " << toString(type);
+                return false;
+            }
             LOG(INFO) << "Power mode: " << toString(type) << " isDoubleTapEnabled: " << enabled;
 
+            std::string tmp;
+            int mask = 0;
+            auto readStatus = mTouchService->touchReadNodeFile(0, 21, &tmp);
+            if (readStatus.isOk() && !tmp.empty()) {
+                char* end = nullptr;
+                long parsed = std::strtol(tmp.c_str(), &end, 16);
+                if (end != tmp.c_str()) {
+                    mask = static_cast<int>(parsed);
+                }
+            }
+
+            if (enabled) {
+                mask |= kDoubleTapGestureBit;
+            } else {
+                mask &= ~kDoubleTapGestureBit;
+            }
+
             int result = 0;
-            mTouchService->touchWriteNodeFile(0, 1, enabled ? "1" : "0", &result);
-            mTouchService->touchWriteNodeFile(0, 21, std::to_string(enabled ? DOBULE_TAP_INDEP_ENABLED : DOBULE_TAP_INDEP_DISABLED), &result);
-            LOG(DEBUG) << "Power-Touch write double_tap_enable_indep result: " << result;
+            if (mask != 0) {
+                mTouchService->touchWriteNodeFile(0, 1, "1", &result);
+                mTouchService->touchWriteNodeFile(0, 21, std::to_string(mask), &result);
+            } else {
+                mTouchService->touchWriteNodeFile(0, 21, "0", &result);
+                mTouchService->touchWriteNodeFile(0, 1, "0", &result);
+            }
+            LOG(DEBUG) << "Power-Touch write double_tap_enable_indep mask=" << mask
+                       << " result=" << result;
             return true;
         }
         default:

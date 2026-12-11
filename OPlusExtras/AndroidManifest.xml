@@ -39,6 +39,7 @@
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
@@ -144,6 +145,17 @@
         <service
             android:name=".services.AutoHBMService"
             android:exported="false" />
+
+        <!-- Touch Gesture Settings Activity -->
+        <activity
+            android:name=".touchgesture.TouchGestureSettingsActivity"
+            android:exported="true"
+            android:label="@string/touch_gesture_settings_title">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Search indexing -->
         <provider
