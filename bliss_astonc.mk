@@ -10,6 +10,14 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 # Inherit from astonc device
 $(call inherit-product, device/oneplus/astonc/device.mk)
 
+# Temporary global passwordless ADB debugging on user build (remove before release)
+WITH_ADB_INSECURE := true
+
+PRODUCT_PRODUCT_PROPERTIES += \
+    ro.adb.secure=0 \
+    ro.debuggable=1 \
+    persist.sys.usb.config=adb
+
 # Bliss flags
 GAPPS_ARCH := arm64
 TARGET_BOOT_ANIMATION_RES := 1200

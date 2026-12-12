@@ -19,3 +19,10 @@ install_symlink {
     installed_location: "lib64/sr_ref_models.bin",
     symlink_target: "sr_ref_models.so",
 }
+
+prebuilt_etc {
+    name: "init.astonc.adb_debug.rc",
+    src: "configs/init.astonc.adb_debug.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}
