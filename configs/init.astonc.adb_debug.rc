@@ -1,0 +1,7 @@
+# Temporary global ADB debugging fallback on user builds (remove before release)
+on property:ro.persistent_properties.ready=true && property:ro.bootmode!=charger
+    setprop persist.sys.usb.config adb
+
+on boot && property:ro.bootmode!=charger
+    setprop sys.usb.config adb
+    start adbd
