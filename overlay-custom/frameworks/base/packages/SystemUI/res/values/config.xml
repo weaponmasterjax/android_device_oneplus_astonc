@@ -17,4 +17,23 @@
     <!-- Disable Smart Pixels when optical UDFPS is active -->
     <bool name="config_disableSmartPixelsOnUDFPS">true</bool>
 
+    <!-- Doze proximity sensor checks -->
+    <bool name="doze_proximity_sensor_supported">true</bool>
+    <bool name="doze_proximity_check_before_pulse">true</bool>
+    <bool name="doze_double_tap_proximity_check">true</bool>
+    <bool name="doze_long_press_proximity_check">true</bool>
+    <bool name="doze_single_tap_uses_prox">true</bool>
+    <bool name="doze_long_press_uses_prox">true</bool>
+
+    <!-- Primary pocket sensor (qti.sensor.pocket: 0.0 near, maxRange far;
+         falls back to Sensor.TYPE_PROXIMITY if unavailable) -->
+    <string name="proximity_sensor_type" translatable="false">qti.sensor.pocket</string>
+    <item name="proximity_sensor_threshold" translatable="false" format="float" type="dimen">0.5</item>
+    <item name="proximity_sensor_threshold_latch" translatable="false" format="float" type="dimen">0.5</item>
+
+    <!-- Secondary confirmation proximity sensor -->
+    <string name="proximity_sensor_secondary_type" translatable="false">android.sensor.proximity</string>
+    <item name="proximity_sensor_secondary_threshold" translatable="false" format="float" type="dimen">0.5</item>
+    <item name="proximity_sensor_secondary_threshold_latch" translatable="false" format="float" type="dimen">0.5</item>
+
 </resources>
