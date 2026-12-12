@@ -8,4 +8,16 @@
     <!-- Color of the UDFPS Pressed view -->
     <color name="config_udfpsColor">#ffffe6</color>
 
+    <!-- Doze proximity checks -->
+    <bool name="doze_double_tap_proximity_check">true</bool>
+    <bool name="doze_long_press_proximity_check">true</bool>
+
+    <!-- Primary proximity sensor -->
+    <string name="proximity_sensor_type" translatable="false">qti.sensor.pocket</string>
+    <item name="proximity_sensor_threshold" translatable="false" format="float" type="dimen">0.5</item>
+
+    <!-- Secondary proximity sensor -->
+    <string name="proximity_sensor_secondary_type" translatable="false">android.sensor.proximity</string>
+    <item name="proximity_sensor_secondary_threshold" translatable="false" format="float" type="dimen">0.5</item>
+
 </resources>
