@@ -7,6 +7,7 @@ package org.lineageos.settings.touchgesture;
 
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.res.Resources;
 import android.os.UserHandle;
 import android.provider.Settings;
 
@@ -18,6 +19,10 @@ import java.util.Map;
  * Shared constants, kernel bit definitions, and Settings.System helpers for screen-off gestures.
  */
 public final class TouchGestureConstants {
+
+    public static final String OPLUS_EXTRAS_PACKAGE = "org.lineageos.settings";
+    public static final String FEATURE_TOUCH_GESTURE_PROXIMITY =
+            "config_deviceSupportsTouchGestureProximity";
 
     // Kernel constants from touchpanel_common.h / OplusTouchConstants.h
     public static final int DEFAULT_TP_IC_ID = 0;
@@ -49,7 +54,6 @@ public final class TouchGestureConstants {
 
     // Preference keys
     public static final String PREF_MASTER = "touch_gesture_master";
-    public static final String PREF_OPTIONS_CATEGORY = "touch_gesture_options";
     public static final String PREF_HAPTIC = "touch_gesture_haptic";
     public static final String PREF_PROXIMITY = "touch_gesture_proximity";
     public static final String PREF_GESTURES_CATEGORY = "touch_gesture_list";
@@ -168,6 +172,19 @@ public final class TouchGestureConstants {
                 UserHandle.USER_CURRENT);
     }
 
+    public static boolean isProximityFeatureSupported(Context context) {
+        try {
+            Resources res = OPLUS_EXTRAS_PACKAGE.equals(context.getPackageName())
+                    ? context.getResources()
+                    : context.getPackageManager().getResourcesForApplication(OPLUS_EXTRAS_PACKAGE);
+            int id = res.getIdentifier(FEATURE_TOUCH_GESTURE_PROXIMITY, "bool",
+                    OPLUS_EXTRAS_PACKAGE);
+            return id != 0 && res.getBoolean(id);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static boolean isProximityEnabled(Context context) {
         return Settings.System.getIntForUser(
                 context.getContentResolver(),
@@ -176,8 +193,8 @@ public final class TouchGestureConstants {
                 UserHandle.USER_CURRENT) != 0;
     }
 
-    public static void setProximityEnabled(Context context, boolean enabled) {
-        Settings.System.putIntForUser(
+    public static boolean setProximityEnabled(Context context, boolean enabled) {
+        return Settings.System.putIntForUser(
                 context.getContentResolver(),
                 SETTING_PROXIMITY_ENABLED,
                 enabled ? 1 : 0,

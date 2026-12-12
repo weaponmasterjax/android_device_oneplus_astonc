@@ -14,6 +14,7 @@ import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.TwoStatePreference;
 
+import org.lineageos.settings.OPlusExtras;
 import org.lineageos.settings.R;
 import org.lineageos.settings.touchgesture.TouchGestureConstants.Gesture;
 
@@ -23,7 +24,6 @@ public class TouchGestureSettingsFragment extends PreferenceFragmentCompat
     private TwoStatePreference mMasterSwitch;
     private TwoStatePreference mHapticSwitch;
     private TwoStatePreference mProximitySwitch;
-    private PreferenceCategory mOptionsCategory;
     private PreferenceCategory mGesturesCategory;
 
     @Override
@@ -32,9 +32,10 @@ public class TouchGestureSettingsFragment extends PreferenceFragmentCompat
 
         final Context context = requireContext();
         final boolean halAvailable = TouchGestureHal.isDeclared();
+        final boolean proximitySupported = OPlusExtras.isFeatureSupported(
+                context, R.bool.config_deviceSupportsTouchGestureProximity);
 
         mMasterSwitch = findPreference(TouchGestureConstants.PREF_MASTER);
-        mOptionsCategory = findPreference(TouchGestureConstants.PREF_OPTIONS_CATEGORY);
         mHapticSwitch = findPreference(TouchGestureConstants.PREF_HAPTIC);
         mProximitySwitch = findPreference(TouchGestureConstants.PREF_PROXIMITY);
         mGesturesCategory = findPreference(TouchGestureConstants.PREF_GESTURES_CATEGORY);
@@ -56,8 +57,11 @@ public class TouchGestureSettingsFragment extends PreferenceFragmentCompat
         }
 
         if (mProximitySwitch != null) {
-            mProximitySwitch.setChecked(TouchGestureConstants.isProximityEnabled(context));
-            mProximitySwitch.setOnPreferenceChangeListener(this);
+            if (proximitySupported) {
+                mProximitySwitch.setOnPreferenceChangeListener(this);
+            } else {
+                mProximitySwitch.setVisible(false);
+            }
         }
 
         for (Gesture gesture : Gesture.values()) {
@@ -71,6 +75,15 @@ public class TouchGestureSettingsFragment extends PreferenceFragmentCompat
         }
 
         updateCategoryEnabledState(halAvailable && masterEnabled);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // The same switch is also available in Settings > Display.
+        if (mProximitySwitch != null && mProximitySwitch.isVisible()) {
+            mProximitySwitch.setChecked(TouchGestureConstants.isProximityEnabled(requireContext()));
+        }
     }
 
     @Override
@@ -92,8 +105,7 @@ public class TouchGestureSettingsFragment extends PreferenceFragmentCompat
         }
 
         if (TouchGestureConstants.PREF_PROXIMITY.equals(key)) {
-            TouchGestureConstants.setProximityEnabled(context, (Boolean) newValue);
-            return true;
+            return TouchGestureProximityProvider.setChecked(context, (Boolean) newValue);
         }
 
         Gesture gesture = TouchGestureConstants.fromPrefKey(key);
@@ -108,8 +120,9 @@ public class TouchGestureSettingsFragment extends PreferenceFragmentCompat
     }
 
     private void updateCategoryEnabledState(boolean enabled) {
-        if (mOptionsCategory != null) {
-            mOptionsCategory.setEnabled(enabled);
+        // Pocket check also protects system double tap to wake, even when gestures are off.
+        if (mHapticSwitch != null) {
+            mHapticSwitch.setEnabled(enabled);
         }
         if (mGesturesCategory != null) {
             mGesturesCategory.setEnabled(enabled);

@@ -157,6 +157,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Proximity Settings Fragment -->
+        <provider
+            android:name=".touchgesture.TouchGestureProximityProvider"
+            android:authorities="org.lineageos.settings.touchgesture.proximity"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="com.android.settings.action.EXTRA_SETTINGS" />
+            </intent-filter>
+        </provider>
+
         <!-- Search indexing -->
         <provider
             android:name=".ConfigPanelSearchIndexablesProvider"
