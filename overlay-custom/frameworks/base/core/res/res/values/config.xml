@@ -28,6 +28,9 @@
     <!-- Smart 5G -->
     <bool name="config_supportSmart5G">true</bool>
 
+    <!-- Pocket Mode (PocketService + PocketLock) -->
+    <bool name="config_pocketModeSupported">true</bool>
+
     <!-- VOOC / SuperVOOC charging status -->
     <bool name="config_hasVoocCharger">true</bool>
     <string name="config_oemFastChargerStatusPath" translatable="false">/sys/class/oplus_chg/battery/fast_charge</string>
