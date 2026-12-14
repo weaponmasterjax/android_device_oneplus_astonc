@@ -43,6 +43,9 @@ import com.android.internal.os.DeviceKeyHandler;
 
 import org.lineageos.settings.touchgesture.TouchGestureConstants.Gesture;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * DeviceKeyHandler loaded by PhoneWindowManager in system_server to handle screen-off touch
  * gesture scan codes emitted by the oplus_touchscreen_v2 driver.
@@ -55,9 +58,6 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
     private static final String TAG = "TouchGestureKeyHandler";
     private static final String DOZE_PULSE_ACTION = "com.android.systemui.doze.pulse";
     private static final String SYSTEMUI_PACKAGE = "com.android.systemui";
-    private static final int SCAN_CODE_WAKEUP = 143; // Linux KEY_WAKEUP (DOU_TAP)
-    private static final String POCKET_SENSOR_TYPE = "qti.sensor.pocket";
-    private static final float POCKET_THRESHOLD = 0.5f; // Match SystemUI's proximity_sensor_threshold
     private static final long PROXIMITY_TIMEOUT_MS = 250L;
     private static final long WAKELOCK_TIMEOUT_MS = 1500L;
 
@@ -70,15 +70,13 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
         final boolean masterEnabled;
         final boolean hapticEnabled;
         final boolean proximityEnabled;
-        final boolean doubleTapToDoze;
         final SparseIntArray scanCodeActions;
 
         GestureSettingsSnapshot(boolean masterEnabled, boolean hapticEnabled,
-                boolean proximityEnabled, boolean doubleTapToDoze, SparseIntArray scanCodeActions) {
+                boolean proximityEnabled, SparseIntArray scanCodeActions) {
             this.masterEnabled = masterEnabled;
             this.hapticEnabled = hapticEnabled;
             this.proximityEnabled = proximityEnabled;
-            this.doubleTapToDoze = doubleTapToDoze;
             this.scanCodeActions = scanCodeActions;
         }
     }
@@ -90,7 +88,6 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
     private final CameraManager mCameraManager;
     private final SensorManager mSensorManager;
     private final Sensor mProximitySensor;
-    private final Sensor mPocketSensor;
     private final Vibrator mVibrator;
     private final PowerManager.WakeLock mGestureWakeLock;
     private final boolean mProximitySupported;
@@ -100,24 +97,24 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
 
     private volatile GestureSettingsSnapshot mSnapshot;
 
-    private String mRearCameraId;
-    private boolean mTorchEnabled;
-
     // Only accessed on mHandler
+    private final Map<String, Boolean> mTorchStates = new HashMap<>();
+    private String mRearCameraId;
+    private boolean mTorchCallbackRegistered;
     private ProximityCheck mPendingCheck;
 
     private final CameraManager.TorchCallback mTorchCallback = new CameraManager.TorchCallback() {
         @Override
         public void onTorchModeChanged(String cameraId, boolean enabled) {
-            if (cameraId != null && cameraId.equals(mRearCameraId)) {
-                mTorchEnabled = enabled;
+            if (cameraId != null) {
+                mTorchStates.put(cameraId, enabled);
             }
         }
 
         @Override
         public void onTorchModeUnavailable(String cameraId) {
-            if (cameraId != null && cameraId.equals(mRearCameraId)) {
-                mTorchEnabled = false;
+            if (cameraId != null) {
+                mTorchStates.put(cameraId, false);
             }
         }
     };
@@ -133,7 +130,6 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
         mProximitySensor = mSensorManager != null
                 ? mSensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)
                 : null;
-        mPocketSensor = mProximitySupported ? findPocketSensor() : null;
         mVibrator = context.getSystemService(Vibrator.class);
 
         // Each queued gesture holds one reference until completion or cancellation.
@@ -148,61 +144,48 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
         if (mCameraManager != null) {
             mHandler.post(() -> {
                 mRearCameraId = findRearFlashCameraId();
-                mCameraManager.registerTorchCallback(mTorchCallback, mHandler);
+                ensureTorchCallbackRegistered();
             });
         }
 
         ContentObserver observer = new ContentObserver(mHandler) {
             @Override
             public void onChange(boolean selfChange, Uri uri) {
-                String key = uri == null ? null : uri.getLastPathSegment();
-                if (key == null || key.startsWith(TouchGestureConstants.SETTING_GESTURE_PREFIX)
-                        || Settings.System.DOZE_TRIGGER_DOUBLETAP.equals(key)
-                        || Settings.Secure.DOUBLE_TAP_TO_WAKE.equals(key)) {
-                    reloadSettingsSnapshot();
+                try {
+                    String key = uri == null ? null : uri.getLastPathSegment();
+                    if (key == null || key.startsWith(TouchGestureConstants.SETTING_GESTURE_PREFIX)) {
+                        reloadSettingsSnapshot();
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to handle gesture settings change", e);
                 }
             }
         };
         mContext.getContentResolver().registerContentObserver(
                 Settings.System.CONTENT_URI, true, observer, UserHandle.USER_ALL);
 
-        if (mProximitySupported) {
-            mContext.getContentResolver().registerContentObserver(
-                    Settings.Secure.getUriFor(Settings.Secure.DOUBLE_TAP_TO_WAKE), false,
-                    observer, UserHandle.USER_ALL);
-        }
-
         IntentFilter userSwitchFilter = new IntentFilter(Intent.ACTION_USER_SWITCHED);
         mContext.registerReceiverAsUser(new BroadcastReceiver() {
             @Override
             public void onReceive(Context ctx, Intent intent) {
-                if (mPendingCheck != null) {
-                    mPendingCheck.finish(false);
+                try {
+                    if (mPendingCheck != null) {
+                        mPendingCheck.finish(false);
+                    }
+                    reloadSettingsSnapshot();
+                } catch (Exception e) {
+                    Log.e(TAG, "Failed to handle user switch", e);
                 }
-                reloadSettingsSnapshot();
             }
         }, UserHandle.ALL, userSwitchFilter, null, mHandler);
-    }
-
-    private Sensor findPocketSensor() {
-        if (mSensorManager != null) {
-            for (Sensor sensor : mSensorManager.getSensorList(Sensor.TYPE_ALL)) {
-                if (POCKET_SENSOR_TYPE.equals(sensor.getStringType())) {
-                    return sensor;
-                }
-            }
-        }
-        return null;
     }
 
     @Override
     public KeyEvent handleKeyEvent(KeyEvent event) {
         final int scanCode = event.getScanCode();
-        final boolean doubleTap = scanCode == SCAN_CODE_WAKEUP
-                && event.getKeyCode() == KeyEvent.KEYCODE_WAKEUP;
-        if (!doubleTap && (scanCode < TouchGestureConstants.MIN_SCAN_CODE
+        if (scanCode < TouchGestureConstants.MIN_SCAN_CODE
                 || scanCode > TouchGestureConstants.MAX_SCAN_CODE
-                || TouchGestureConstants.fromScanCode(scanCode) == null)) {
+                || TouchGestureConstants.fromScanCode(scanCode) == null) {
             return event;
         }
         if (mPowerManager.isInteractive()) {
@@ -214,14 +197,6 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
             return event;
         }
 
-        final GestureSettingsSnapshot snapshot = mSnapshot;
-        // Let PhoneWindowManager route double-tap to native wakeup / SystemUI when OPlusExtras
-        // proximity protection is disabled or double-tap-to-doze handles it in SystemUI.
-        if (doubleTap && (!mProximitySupported || snapshot.doubleTapToDoze
-                || !snapshot.proximityEnabled
-                || (mPocketSensor == null && mProximitySensor == null))) {
-            return event;
-        }
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             return null;
         }
@@ -232,19 +207,8 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
             return null;
         }
 
-        if (doubleTap) {
-            // The system controls DOU_TAP independently of the drawing gesture switch.
-            // Preserve the original event time so a later sleep wins over a delayed sample.
-            final long eventTime = event.getEventTime();
-            postGesture(() -> {
-                if (!mPowerManager.isInteractive()) {
-                    mPowerManager.wakeUp(eventTime, PowerManager.WAKE_REASON_WAKE_KEY,
-                            "oplus-double-tap");
-                }
-            }, mPocketSensor, mProximitySensor);
-            return null;
-        }
-        if (!snapshot.masterEnabled) {
+        final GestureSettingsSnapshot snapshot = mSnapshot;
+        if (snapshot == null || !snapshot.masterEnabled) {
             return null;
         }
         final int action = snapshot.scanCodeActions.get(
@@ -253,63 +217,72 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
             return null;
         }
 
-        postGesture(() -> executeAction(action, snapshot.hapticEnabled), null,
+        postGesture(() -> executeAction(action, snapshot.hapticEnabled),
                 snapshot.proximityEnabled ? mProximitySensor : null);
         return null;
     }
 
     private void reloadSettingsSnapshot() {
-        ContentResolver cr = mContext.getContentResolver();
-        boolean master = Settings.System.getIntForUser(
-                cr, TouchGestureConstants.SETTING_MASTER_ENABLED, 0, UserHandle.USER_CURRENT) != 0;
-        boolean haptic = Settings.System.getIntForUser(
-                cr, TouchGestureConstants.SETTING_HAPTIC_ENABLED, 1, UserHandle.USER_CURRENT) != 0;
-        boolean proximity = mProximitySupported && Settings.System.getIntForUser(
-                cr, TouchGestureConstants.SETTING_PROXIMITY_ENABLED, 1, UserHandle.USER_CURRENT) != 0;
+        try {
+            ContentResolver cr = mContext.getContentResolver();
+            boolean master = Settings.System.getIntForUser(
+                    cr, TouchGestureConstants.SETTING_MASTER_ENABLED, 0,
+                    UserHandle.USER_CURRENT) != 0;
+            boolean haptic = Settings.System.getIntForUser(
+                    cr, TouchGestureConstants.SETTING_HAPTIC_ENABLED, 1,
+                    UserHandle.USER_CURRENT) != 0;
+            boolean proximity = mProximitySupported && Settings.System.getIntForUser(
+                    cr, TouchGestureConstants.SETTING_PROXIMITY_ENABLED, 1,
+                    UserHandle.USER_CURRENT) != 0;
 
-        SparseIntArray actions = new SparseIntArray(Gesture.values().length);
-        for (Gesture g : Gesture.values()) {
-            int action = Settings.System.getIntForUser(
-                    cr, g.getSettingKey(), TouchGestureConstants.ACTION_NONE,
-                    UserHandle.USER_CURRENT);
-            actions.put(g.getScanCode(), action);
+            SparseIntArray actions = new SparseIntArray(Gesture.values().length);
+            for (Gesture g : Gesture.values()) {
+                int action = Settings.System.getIntForUser(
+                        cr, g.getSettingKey(), TouchGestureConstants.ACTION_NONE,
+                        UserHandle.USER_CURRENT);
+                actions.put(g.getScanCode(), action);
+            }
+            mSnapshot = new GestureSettingsSnapshot(master, haptic, proximity, actions);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to reload gesture settings snapshot", e);
+            if (mSnapshot == null) {
+                mSnapshot = new GestureSettingsSnapshot(false, true, false, new SparseIntArray());
+            }
         }
-        // Mirror PhoneWindowManager's KEYCODE_WAKEUP branch without reading settings on input.
-        boolean doubleTapToDoze = mContext.getResources().getString(
-                com.android.internal.R.string.config_dozeDoubleTapSensorType).isEmpty()
-                && Settings.Secure.getIntForUser(cr, Settings.Secure.DOUBLE_TAP_TO_WAKE,
-                        0, UserHandle.USER_CURRENT) == 1
-                && Settings.System.getIntForUser(cr, Settings.System.DOZE_TRIGGER_DOUBLETAP,
-                        0, UserHandle.USER_CURRENT) == 1;
-        mSnapshot = new GestureSettingsSnapshot(master, haptic, proximity, doubleTapToDoze, actions);
     }
 
-    private void postGesture(Runnable action, Sensor pocket, Sensor proximity) {
+    private void postGesture(Runnable action, Sensor proximity) {
         mGestureWakeLock.acquire(WAKELOCK_TIMEOUT_MS);
-        mHandler.post(() -> {
+        boolean posted = mHandler.post(() -> {
             if (mPendingCheck != null) {
                 mPendingCheck.finish(false);
             }
             mPendingCheck = new ProximityCheck(action);
-            mPendingCheck.start(pocket, proximity);
+            mPendingCheck.start(proximity);
         });
+        if (!posted) {
+            releaseWakeLockSafely();
+        }
     }
 
-    // All callbacks run on mHandler. Either sensor can veto a double tap. Sample in parallel
-    // so an unavailable pocket sensor never adds a second timeout to the physical check.
+    private void releaseWakeLockSafely() {
+        try {
+            mGestureWakeLock.release();
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Failed to release gesture wakelock", e);
+        }
+    }
+
+    // All callbacks run on mHandler.
     private final class ProximityCheck implements SensorEventListener, Runnable {
         private final Runnable mAction;
-        private boolean mWaitingForPocket;
-        private boolean mWaitingForProximity;
 
         ProximityCheck(Runnable action) {
             mAction = action;
         }
 
-        void start(Sensor pocket, Sensor proximity) {
-            mWaitingForPocket = register(pocket);
-            mWaitingForProximity = register(proximity);
-            if (mWaitingForPocket || mWaitingForProximity) {
+        void start(Sensor proximity) {
+            if (register(proximity)) {
                 mHandler.postDelayed(this, PROXIMITY_TIMEOUT_MS);
             } else {
                 finish(true);
@@ -317,7 +290,7 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
         }
 
         private boolean register(Sensor sensor) {
-            if (sensor == null) {
+            if (sensor == null || mSensorManager == null) {
                 return false;
             }
             try {
@@ -331,22 +304,15 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
 
         @Override
         public void onSensorChanged(SensorEvent event) {
-            if (mPendingCheck != this || event.values == null || event.values.length == 0
+            if (mPendingCheck != this || event == null || event.sensor == null
+                    || event.values == null || event.values.length == 0
                     || !Float.isFinite(event.values[0])) {
                 return;
             }
-            final float threshold;
-            if (event.sensor == mPocketSensor) {
-                mWaitingForPocket = false;
-                threshold = POCKET_THRESHOLD;
-            } else {
-                mWaitingForProximity = false;
-                threshold = event.sensor.getMaximumRange();
-            }
-            if (event.values[0] < threshold) {
+            if (event.values[0] < event.sensor.getMaximumRange()) {
                 Log.d(TAG, "Pocket check: covered by " + event.sensor.getStringType());
                 finish(false);
-            } else if (!mWaitingForPocket && !mWaitingForProximity) {
+            } else {
                 finish(true);
             }
         }
@@ -356,7 +322,7 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
 
         @Override
         public void run() {
-            // Keep the existing fail-open behavior when no sensor reports near in time.
+            // Fail-open when proximity sensor does not report in time.
             finish(true);
         }
 
@@ -368,20 +334,30 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
             mHandler.removeCallbacks(this);
             try {
                 if (mSensorManager != null) {
-                    mSensorManager.unregisterListener(this);
+                    try {
+                        mSensorManager.unregisterListener(this);
+                    } catch (RuntimeException e) {
+                        Log.w(TAG, "Failed to unregister proximity listener", e);
+                    }
                 }
                 if (allowed) {
                     mAction.run();
                 }
+            } catch (Exception e) {
+                Log.e(TAG, "Gesture action failed", e);
             } finally {
-                mGestureWakeLock.release();
+                releaseWakeLockSafely();
             }
         }
     }
 
     private void executeAction(int action, boolean hapticEnabled) {
         if (hapticEnabled && mVibrator != null && mVibrator.hasVibrator()) {
-            mVibrator.vibrate(GESTURE_VIBRATION_EFFECT, HARDWARE_VIBRATION_ATTRIBUTES);
+            try {
+                mVibrator.vibrate(GESTURE_VIBRATION_EFFECT, HARDWARE_VIBRATION_ATTRIBUTES);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Failed to vibrate on gesture", e);
+            }
         }
 
         switch (action) {
@@ -430,10 +406,23 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
         }
     }
 
+    private void ensureTorchCallbackRegistered() {
+        if (mCameraManager == null || mTorchCallbackRegistered) {
+            return;
+        }
+        try {
+            mCameraManager.registerTorchCallback(mTorchCallback, mHandler);
+            mTorchCallbackRegistered = true;
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to register torch callback", e);
+        }
+    }
+
     private void toggleFlashlight() {
         if (mCameraManager == null) {
             return;
         }
+        ensureTorchCallbackRegistered();
         if (mRearCameraId == null) {
             mRearCameraId = findRearFlashCameraId();
         }
@@ -441,9 +430,10 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
             Log.w(TAG, "No rear camera with flash unit found");
             return;
         }
+        boolean currentEnabled = Boolean.TRUE.equals(mTorchStates.get(mRearCameraId));
         try {
-            mCameraManager.setTorchMode(mRearCameraId, !mTorchEnabled);
-        } catch (CameraAccessException e) {
+            mCameraManager.setTorchMode(mRearCameraId, !currentEnabled);
+        } catch (CameraAccessException | RuntimeException e) {
             Log.e(TAG, "Failed to toggle torch", e);
         }
     }
@@ -462,7 +452,7 @@ public class TouchGestureKeyHandler implements DeviceKeyHandler {
                     return cameraId;
                 }
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             Log.e(TAG, "Failed to enumerate cameras", e);
         }
         return null;

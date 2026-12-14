@@ -18,13 +18,15 @@ public class TouchGestureSettingsActivity extends CollapsingToolbarBaseActivity 
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        getSupportFragmentManager()
-                .beginTransaction()
-                .replace(
-                        com.android.settingslib.collapsingtoolbar.R.id.content_frame,
-                        new TouchGestureSettingsFragment(),
-                        TAG_TOUCH_GESTURE)
-                .commit();
+        if (savedInstanceState == null) {
+            getSupportFragmentManager()
+                    .beginTransaction()
+                    .replace(
+                            com.android.settingslib.collapsingtoolbar.R.id.content_frame,
+                            new TouchGestureSettingsFragment(),
+                            TAG_TOUCH_GESTURE)
+                    .commit();
+        }
     }
 
     @Override
@@ -33,6 +35,6 @@ public class TouchGestureSettingsActivity extends CollapsingToolbarBaseActivity 
             finish();
             return true;
         }
-        return false;
+        return super.onOptionsItemSelected(item);
     }
 }

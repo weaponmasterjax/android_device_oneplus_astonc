@@ -42,8 +42,12 @@ public final class TouchGestureHal {
     public static void syncFromSettingsAsync(Context context) {
         final Context appContext = context.getApplicationContext();
         sExecutor.execute(() -> {
-            int desiredMask = TouchGestureConstants.computeManagedMask(appContext);
-            applyManagedMask(desiredMask);
+            try {
+                int desiredMask = TouchGestureConstants.computeManagedMask(appContext);
+                applyManagedMask(desiredMask);
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to sync touch gesture mask", e);
+            }
         });
     }
 
@@ -77,64 +81,88 @@ public final class TouchGestureHal {
 
     private static void applyManagedMask(int desiredManagedMask) {
         synchronized (sLock) {
-            IOplusTouch service = getServiceLocked();
-            if (service == null) {
-                return;
-            }
-            try {
-                String raw = service.touchReadNodeFile(
-                        TouchGestureConstants.DEFAULT_TP_IC_ID,
-                        TouchGestureConstants.DOUBLE_TAP_INDEP_NODE);
-                int currentMask = parseHexMask(raw);
-                int newMask = (currentMask & ~TouchGestureConstants.ALL_MANAGED_MASK)
-                        | (desiredManagedMask & TouchGestureConstants.ALL_MANAGED_MASK);
-
-                // Node 1 sets DOU_TAP (bit 1) when written "1", so write node 1 before node 21
-                // when enabling, and clear node 21 before disabling node 1 when mask is 0.
-                if (newMask != 0) {
-                    service.touchWriteNodeFile(
-                            TouchGestureConstants.DEFAULT_TP_IC_ID,
-                            TouchGestureConstants.DOUBLE_TAP_ENABLE_NODE,
-                            "1");
-                    service.touchWriteNodeFile(
-                            TouchGestureConstants.DEFAULT_TP_IC_ID,
-                            TouchGestureConstants.DOUBLE_TAP_INDEP_NODE,
-                            Integer.toString(newMask));
-                } else {
-                    service.touchWriteNodeFile(
-                            TouchGestureConstants.DEFAULT_TP_IC_ID,
-                            TouchGestureConstants.DOUBLE_TAP_INDEP_NODE,
-                            "0");
-                    service.touchWriteNodeFile(
-                            TouchGestureConstants.DEFAULT_TP_IC_ID,
-                            TouchGestureConstants.DOUBLE_TAP_ENABLE_NODE,
-                            "0");
+            for (int attempt = 0; attempt < 2; attempt++) {
+                IOplusTouch service = getServiceLocked();
+                if (service == null) {
+                    return;
                 }
-                Log.d(TAG, "Updated gesture mask: current=0x" + Integer.toHexString(currentMask)
-                        + " new=0x" + Integer.toHexString(newMask));
-            } catch (RemoteException e) {
-                Log.e(TAG, "Failed to update touch gesture mask", e);
-                sService = null;
+                try {
+                    String raw = service.touchReadNodeFile(
+                            TouchGestureConstants.DEFAULT_TP_IC_ID,
+                            TouchGestureConstants.DOUBLE_TAP_INDEP_NODE);
+                    Integer currentMaskObj = parseHexMask(raw);
+                    if (currentMaskObj == null) {
+                        Log.e(TAG, "Refusing to update gesture mask; invalid node 21 read: " + raw);
+                        return;
+                    }
+                    int currentMask = currentMaskObj;
+                    int newMask = (currentMask & ~TouchGestureConstants.ALL_MANAGED_MASK)
+                            | (desiredManagedMask & TouchGestureConstants.ALL_MANAGED_MASK);
+                    if (newMask == currentMask) {
+                        Log.d(TAG, "Gesture mask unchanged: 0x" + Integer.toHexString(currentMask));
+                        return;
+                    }
+
+                    // Node 1 sets DOU_TAP (bit 1) when written "1", so write node 1 before node 21
+                    // when enabling, and clear node 21 before disabling node 1 when mask is 0.
+                    int res1;
+                    int res2;
+                    if (newMask != 0) {
+                        res1 = service.touchWriteNodeFile(
+                                TouchGestureConstants.DEFAULT_TP_IC_ID,
+                                TouchGestureConstants.DOUBLE_TAP_ENABLE_NODE,
+                                "1");
+                        res2 = service.touchWriteNodeFile(
+                                TouchGestureConstants.DEFAULT_TP_IC_ID,
+                                TouchGestureConstants.DOUBLE_TAP_INDEP_NODE,
+                                Integer.toString(newMask));
+                    } else {
+                        res1 = service.touchWriteNodeFile(
+                                TouchGestureConstants.DEFAULT_TP_IC_ID,
+                                TouchGestureConstants.DOUBLE_TAP_INDEP_NODE,
+                                "0");
+                        res2 = service.touchWriteNodeFile(
+                                TouchGestureConstants.DEFAULT_TP_IC_ID,
+                                TouchGestureConstants.DOUBLE_TAP_ENABLE_NODE,
+                                "0");
+                    }
+                    if (res1 < 0 || res2 < 0) {
+                        Log.w(TAG, "Touch gesture mask write returned error: res1=" + res1
+                                + " res2=" + res2 + " mask=0x" + Integer.toHexString(newMask));
+                    } else {
+                        Log.d(TAG, "Updated gesture mask: current=0x"
+                                + Integer.toHexString(currentMask)
+                                + " new=0x" + Integer.toHexString(newMask));
+                    }
+                    return;
+                } catch (RemoteException e) {
+                    Log.w(TAG, "Failed to update touch gesture mask (attempt " + (attempt + 1)
+                            + ")", e);
+                    sService = null;
+                }
             }
         }
     }
 
-    private static int parseHexMask(String raw) {
+    private static Integer parseHexMask(String raw) {
         if (raw == null) {
-            return 0;
+            return null;
         }
         String trimmed = raw.trim();
         if (trimmed.isEmpty()) {
-            return 0;
+            return null;
         }
         if (trimmed.startsWith("0x") || trimmed.startsWith("0X")) {
             trimmed = trimmed.substring(2);
+        }
+        if (trimmed.isEmpty()) {
+            return null;
         }
         try {
             return (int) Long.parseLong(trimmed, 16);
         } catch (NumberFormatException e) {
             Log.w(TAG, "Unexpected node 21 value: " + raw, e);
-            return 0;
+            return null;
         }
     }
 }

@@ -164,9 +164,8 @@
     <string name="touch_gesture_options_category">选项</string>
     <string name="touch_gesture_haptic_title">触感反馈</string>
     <string name="touch_gesture_haptic_summary">识别到手势时振动反馈</string>
-    <string name="touch_gesture_proximity_title">熄屏防误触</string>
-    <string name="touch_gesture_proximity_error">熄屏防误触设置更新失败</string>
-    <string name="touch_gesture_proximity_summary">距离传感器被遮挡时，忽略双击亮屏和其他熄屏手势</string>
+    <string name="touch_gesture_proximity_title">防误触检测</string>
+    <string name="touch_gesture_proximity_summary">触发手势前检测距离传感器是否被遮挡</string>
     <string name="touch_gesture_gestures_category">手势列表</string>
     <string name="touch_gesture_hal_unavailable">触摸 HAL 服务不可用</string>
 

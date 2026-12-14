@@ -54,6 +54,7 @@ public final class TouchGestureConstants {
 
     // Preference keys
     public static final String PREF_MASTER = "touch_gesture_master";
+    public static final String PREF_OPTIONS_CATEGORY = "touch_gesture_options";
     public static final String PREF_HAPTIC = "touch_gesture_haptic";
     public static final String PREF_PROXIMITY = "touch_gesture_proximity";
     public static final String PREF_GESTURES_CATEGORY = "touch_gesture_list";

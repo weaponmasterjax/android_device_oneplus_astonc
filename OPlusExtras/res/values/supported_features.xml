@@ -53,7 +53,7 @@
     <!-- Whether device supports touch gesture settings -->
     <bool name="config_deviceSupportsTouchGestureSettings">true</bool>
 
-    <!-- Whether device supports OPlusExtras touch gesture & DT2W proximity check -->
+    <!-- Whether device supports OPlusExtras screen-off gesture proximity check -->
     <bool name="config_deviceSupportsTouchGestureProximity">false</bool>
 
     <!-- Whether to show Jitter Test -->

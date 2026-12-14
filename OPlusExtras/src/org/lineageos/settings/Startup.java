@@ -7,11 +7,9 @@
 package org.lineageos.settings;
 
 import android.content.BroadcastReceiver;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.os.UserHandle;
 import android.provider.Settings;
 import androidx.preference.PreferenceManager;
@@ -24,7 +22,6 @@ import org.lineageos.settings.refreshrate.RefreshUtils;
 import org.lineageos.settings.memc.MemcUtils;
 import org.lineageos.settings.services.FPSInfoService;
 import org.lineageos.settings.touchgesture.TouchGestureHal;
-import org.lineageos.settings.touchgesture.TouchGestureProximityProvider;
 
 public class Startup extends BroadcastReceiver {
 
@@ -40,15 +37,6 @@ public class Startup extends BroadcastReceiver {
         MemcUtils.startService(context);
         TouchGestureHal.restoreAsync(context);
         VibratorStrengthPreference.restore(context);
-
-        final boolean touchProximitySupported = OPlusExtras.isFeatureSupported(
-                context, R.bool.config_deviceSupportsTouchGestureProximity);
-        context.getPackageManager().setComponentEnabledSetting(
-                new ComponentName(context, TouchGestureProximityProvider.class),
-                touchProximitySupported
-                        ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                        : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP);
 
         // Enable ASCP PocketService by default when supported and unset, since Settings has no UI toggle.
         if (context.getResources().getBoolean(

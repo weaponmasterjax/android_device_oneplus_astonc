@@ -165,9 +165,8 @@
     <string name="touch_gesture_options_category">Options</string>
     <string name="touch_gesture_haptic_title">Haptic feedback</string>
     <string name="touch_gesture_haptic_summary">Vibrate when a gesture is recognized</string>
-    <string name="touch_gesture_proximity_title">Touch protection when the screen is off</string>
-    <string name="touch_gesture_proximity_error">Could not update touch protection</string>
-    <string name="touch_gesture_proximity_summary">Ignore double taps to wake and other screen-off gestures when the proximity sensor is covered</string>
+    <string name="touch_gesture_proximity_title">Pocket check</string>
+    <string name="touch_gesture_proximity_summary">Verify proximity sensor is uncovered before triggering</string>
     <string name="touch_gesture_gestures_category">Gestures</string>
     <string name="touch_gesture_hal_unavailable">Touch HAL service is unavailable</string>
 
