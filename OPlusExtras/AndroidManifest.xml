@@ -157,6 +157,17 @@
             </intent-filter>
         </activity>
 
+        <!-- LTPO switch injected into Settings -->
+        <provider
+            android:name=".modeswitch.LTPOAdaptiveRefreshProvider"
+            android:authorities="org.lineageos.settings.ltpo"
+            android:exported="true"
+            android:permission="android.permission.WRITE_SECURE_SETTINGS">
+            <intent-filter>
+                <action android:name="com.android.settings.action.EXTRA_SETTINGS" />
+            </intent-filter>
+        </provider>
+
         <!-- Proximity Settings Fragment -->
         <provider
             android:name=".touchgesture.TouchGestureProximityProvider"

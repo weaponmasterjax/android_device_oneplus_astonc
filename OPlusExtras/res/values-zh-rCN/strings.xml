@@ -216,7 +216,8 @@
     <string name="aod_brightness_title">更高的 AOD 亮度</string>
     <string name="aod_brightness_summary">是否为常显显示使用更高亮度</string>
     <string name="ltpo_title">LTPO和自适应刷新率</string>
-    <string name="ltpo_summary">启用LTPO和自适应刷新率支持。更改需重启生效。</string>
+    <string name="ltpo_summary">启用 LTPO 和自适应刷新率支持</string>
+    <string name="ltpo_error">无法更改 LTPO 状态</string>
 
     <!-- Audio -->
     <string name="category_audio">音效</string>
