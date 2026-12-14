@@ -282,10 +282,14 @@ public class OPlusExtras extends PreferenceFragmentCompat
         }
 
         // LTPO and adaptive refresh rate
+        boolean ltpoSupported = LTPOAdaptiveRefreshSwitch.isSupported(this.getContext());
+        displayCategory = displayCategory | ltpoSupported;
         mLTPOAdaptiveRefreshSwitch = (TwoStatePreference) findPreference(KEY_LTPO_ADAPTIVE_REFRESH_SWITCH);
-        mLTPOAdaptiveRefreshSwitch.setEnabled(LTPOAdaptiveRefreshSwitch.isSupported(this.getContext()));
-        mLTPOAdaptiveRefreshSwitch.setChecked(LTPOAdaptiveRefreshSwitch.isCurrentlyEnabled(this.getContext()));
-        mLTPOAdaptiveRefreshSwitch.setOnPreferenceChangeListener(new LTPOAdaptiveRefreshSwitch());
+        if (mLTPOAdaptiveRefreshSwitch != null) {
+            mLTPOAdaptiveRefreshSwitch.setEnabled(ltpoSupported);
+            mLTPOAdaptiveRefreshSwitch.setChecked(LTPOAdaptiveRefreshSwitch.isCurrentlyEnabled(this.getContext()));
+            mLTPOAdaptiveRefreshSwitch.setOnPreferenceChangeListener(new LTPOAdaptiveRefreshSwitch());
+        }
 
         if (!displayCategory) {
             getPreferenceScreen().removePreference((Preference) findPreference(KEY_CATEGORY_DISPLAY));

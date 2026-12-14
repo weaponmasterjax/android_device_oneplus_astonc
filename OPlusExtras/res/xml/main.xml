@@ -94,7 +94,8 @@
         <SwitchPreferenceCompat
             android:key="ltpo_adaptive_refresh"
             android:title="@string/ltpo_title"
-            android:summary="@string/ltpo_summary" />
+            android:summary="@string/ltpo_summary"
+            android:persistent="false" />
 
         <SwitchPreferenceCompat
             android:key="auto_hbm"

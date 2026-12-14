@@ -79,7 +79,19 @@ public class LTPOAdaptiveRefreshSwitch implements OnPreferenceChangeListener {
         if (current != null && current == targetConfig) {
             return true;
         }
-        return writeValue(file, "0x" + Integer.toHexString(targetConfig));
+        if (!writeValue(file, "0x" + Integer.toHexString(targetConfig))) {
+            return false;
+        }
+        // oplus_adfr_set_config_attr returns count even when rejecting invalid/secondary writes;
+        // read back to confirm BIT(0) actually transitioned.
+        Integer updated = readConfig(file);
+        if (updated == null || ((updated & ADFR_GLOBAL_BIT) != 0) != enabled) {
+            Log.w(TAG, "adfr_config write did not take effect: expected="
+                    + enabled + " actual=" + (updated == null ? "null"
+                    : "0x" + Integer.toHexString(updated)));
+            return false;
+        }
+        return true;
     }
 
     private static Integer readConfig(String file) {
@@ -91,7 +103,7 @@ public class LTPOAdaptiveRefreshSwitch implements OnPreferenceChangeListener {
             return null;
         }
         try {
-            return Integer.decode(value.trim());
+            return Long.decode(value.trim()).intValue();
         } catch (NumberFormatException e) {
             Log.w(TAG, "Unexpected adfr_config value: " + value, e);
             return null;
