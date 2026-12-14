@@ -8,4 +8,13 @@
     <!-- Color of the UDFPS Pressed view -->
     <color name="config_udfpsColor">#ffffe6</color>
 
+    <!-- Update lockscreen charging wattage/current info every second while plugged in -->
+    <bool name="config_alternateFastchargeInfoUpdate">true</bool>
+
+    <!-- CPUInfoService thermal zone millidegrees to Celsius divisor -->
+    <integer name="config_cpuTempDivider">1000</integer>
+
+    <!-- Disable Smart Pixels when optical UDFPS is active -->
+    <bool name="config_disableSmartPixelsOnUDFPS">true</bool>
+
 </resources>

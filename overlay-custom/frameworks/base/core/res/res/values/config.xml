@@ -18,4 +18,20 @@
         <item>org.lineageos.settings.device.KeyHandler</item>
         <item>org.lineageos.settings.touchgesture.TouchGestureKeyHandler</item>
     </string-array>
+
+    <!-- Burn-in protection for AMOLED panel -->
+    <bool name="config_enableBurnInProtection">true</bool>
+
+    <!-- PowerOffAlarmService -->
+    <bool name="config_powerOffAlarmEnabled">true</bool>
+
+    <!-- Smart 5G -->
+    <bool name="config_supportSmart5G">true</bool>
+
+    <!-- VOOC / SuperVOOC charging status -->
+    <bool name="config_hasVoocCharger">true</bool>
+    <string name="config_oemFastChargerStatusPath" translatable="false">/sys/class/oplus_chg/battery/fast_charge</string>
+
+    <!-- CPU temperature millidegrees to Celsius divisor -->
+    <integer name="config_sysCPUTempMultiplier">1000</integer>
 </resources>

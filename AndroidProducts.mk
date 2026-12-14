@@ -4,4 +4,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/custom_astonc.mk
+    $(LOCAL_DIR)/astonc.mk
+
+COMMON_LUNCH_CHOICES := \
+    astonc-user \
+    astonc-userdebug \
+    astonc-eng

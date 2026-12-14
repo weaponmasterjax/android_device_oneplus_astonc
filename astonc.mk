@@ -10,14 +10,25 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 # Inherit from astonc device
 $(call inherit-product, device/oneplus/astonc/device.mk)
 
-# Inherit some common PixelOS stuff.
+# Inherit some common ASCP stuff.
 $(call inherit-product, vendor/custom/config/common_full_phone.mk)
 
-PRODUCT_NAME := custom_astonc
+PRODUCT_NAME := astonc
 PRODUCT_DEVICE := astonc
 PRODUCT_MANUFACTURER := OnePlus
 PRODUCT_BRAND := OnePlus
 PRODUCT_MODEL := PJE110
+
+# ASCP
+ASCP_MAINTAINER ?= Weaponmasterjax
+SYSTEM_OPTIMIZE_JAVA := true
+SYSTEMUI_OPTIMIZE_JAVA := true
+TARGET_DOES_NOT_SUPPORT_GOOGLE_BATTERY := true
+TARGET_ENABLE_BLUR := true
+TARGET_FACE_UNLOCK_SUPPORTED := false
+TARGET_SUPPORTS_QUICK_TAP := true
+WITH_GMS ?= true
+WITH_REVANCED := true
 
 PRODUCT_GMS_CLIENTID_BASE := android-oneplus
 
