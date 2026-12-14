@@ -26,15 +26,26 @@ import org.lineageos.settings.touchgesture.TouchGestureHal;
 public class Startup extends BroadcastReceiver {
 
     private static final String TAG = "BootReceiver";
+    private static volatile boolean sHardwareRestored = false;
 
     @Override
     public void onReceive(final Context context, final Intent bootintent) {
+        final String action = bootintent != null ? bootintent.getAction() : null;
+        if (Intent.ACTION_LOCKED_BOOT_COMPLETED.equals(action)) {
+            restoreHardwareState(context);
+            sHardwareRestored = true;
+        } else if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+            if (!sHardwareRestored) {
+                restoreHardwareState(context);
+                sHardwareRestored = true;
+            }
+            startPostUnlockServices(context);
+        }
+    }
 
+    private void restoreHardwareState(final Context context) {
         AdrenoBoostPreference.restore(context);
-        ColorSpaceUtils.startService(context);
         OPlusExtras.restoreSliderStates(context);
-        RefreshUtils.startService(context);
-        MemcUtils.startService(context);
         TouchGestureHal.restoreAsync(context);
         VibratorStrengthPreference.restore(context);
 
@@ -52,10 +63,6 @@ public class Startup extends BroadcastReceiver {
         enabled = sharedPrefs.getBoolean(OPlusExtras.KEY_DC_SWITCH, false);
         if (enabled) {
             restore(DCModeSwitch.getFile(context), enabled);
-        }
-        enabled = sharedPrefs.getBoolean(OPlusExtras.KEY_FPS_INFO, false);
-        if (enabled) {
-            context.startService(new Intent(context, FPSInfoService.class));
         }
         enabled = sharedPrefs.getBoolean(OPlusExtras.KEY_FSYNC_SWITCH, true);
         if (enabled) {
@@ -100,6 +107,17 @@ public class Startup extends BroadcastReceiver {
         enabled = sharedPrefs.getBoolean(OPlusExtras.KEY_USB2_SWITCH, false);
         if (enabled) {
             restore(USB2FastChargeModeSwitch.getFile(context), enabled);
+        }
+    }
+
+    private void startPostUnlockServices(final Context context) {
+        ColorSpaceUtils.startService(context);
+        RefreshUtils.startService(context);
+        MemcUtils.startService(context);
+
+        SharedPreferences sharedPrefs = PreferenceManager.getDefaultSharedPreferences(context);
+        if (sharedPrefs.getBoolean(OPlusExtras.KEY_FPS_INFO, false)) {
+            context.startService(new Intent(context, FPSInfoService.class));
         }
     }
 
