@@ -1,0 +1,53 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_defaults {
+    name: "android.hardware.health-service.astonc-defaults",
+    relative_install_path: "hw",
+    vintf_fragments: ["android.hardware.health-service.astonc.xml"],
+    vendor: true,
+    recovery_available: true,
+
+    defaults: [
+        "libhealth_aidl_impl_user",
+    ],
+
+    static_libs: [
+        "libhealth_aidl_impl",
+    ],
+
+    srcs: [
+        "main.cpp",
+    ],
+
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.health-service.astonc",
+    recovery: false,
+    vendor: true,
+    defaults: ["android.hardware.health-service.astonc-defaults"],
+    init_rc: ["android.hardware.health-service.astonc.rc"],
+    overrides: [
+        "android.hardware.health-service.qti",
+        "charger",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.health-service.astonc_recovery",
+    vendor: false,
+    recovery: true,
+    defaults: ["android.hardware.health-service.astonc-defaults"],
+    init_rc: ["android.hardware.health-service.astonc_recovery.rc"],
+    overrides: [
+        "android.hardware.health-service.qti_recovery",
+        "charger.recovery",
+    ],
+}

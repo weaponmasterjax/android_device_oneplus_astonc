@@ -58,6 +58,11 @@ PRODUCT_COPY_FILES += \
 $(call soong_config_set,surfaceflinger,udfps_lib,//hardware/oplus:libudfps_extension.oplus)
 $(call soong_config_set_bool,qtidisplay,oplus_udfps,true)
 
+# Health
+PRODUCT_PACKAGES += \
+    android.hardware.health-service.astonc \
+    android.hardware.health-service.astonc_recovery
+
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay-custom
