@@ -105,6 +105,10 @@ static const uintptr_t MUTEX_UNLOCK_GOT_OFF = 0x70c748;
 static const uintptr_t DLSYM_GOT_OFF  = 0x1c72f00; // dlsym@LIBC
 static const uintptr_t CAMLOCK_IFACE_GOT_OFF = 0x1c73728; // camApsBufferLockPlanes (UND import,
                                                           // resolved into libAlgoProcess.so)
+// ── APSClient JNI AHardwareBuffer_fromHardwareBuffer JUMP_SLOTs ────────────────────────────
+static const uintptr_t HB_FROM_JNI_GOT_OFF     = 0x10eaa8; // libAPSClient-jni.so
+static const uintptr_t HB_FROM_CMD_GOT_OFF     = 0x1081b8; // libAPSClient-cmd-jni.so
+static const uintptr_t HB_FROM_CMD_EXT_GOT_OFF = 0x10bdc8; // libAPSClient-cmd-jni-extension.oplus.so
 
 // ── /proc/self/maps helpers ─────────────────────────────────────────────────────────────────
 static bool range_of(uint64_t addr, uint64_t* out_base, uint64_t* out_size) {
@@ -577,9 +581,109 @@ static void wrap_mutex_dtor(void* m) {
     g_real_mutex_dtor(m);
 }
 
+// ── (6) AHardwareBuffer_fromHardwareBuffer LRU keep-alive ──────────────────────────────────
+// Replaces the frameworks/base ImageReader.getOplusHardwareBuffer() no-cleaner path.
+// When OplusCamera falls back to AOSP ImageReader.getHardwareBuffer(), Java's
+// NativeAllocationRegistry cleaner can drop the GraphicBufferWrapper while APS still holds
+// the raw AHardwareBuffer* across async frames (hold-to-record UAF). Pinning the returned
+// AHardwareBuffer* in a bounded deduplicated LRU via AHardwareBuffer_acquire/release keeps
+// the underlying GraphicBuffer alive across the async window with zero framework patch.
+typedef void* (*from_hb_t)(void*, void*);
+typedef void  (*hb_ref_t)(void*);
+
+static pthread_mutex_t g_hb_lru_lock = PTHREAD_MUTEX_INITIALIZER;
+static constexpr size_t HB_LRU_CAP = 24;
+static void* g_hb_lru[HB_LRU_CAP] = {};
+static size_t g_hb_lru_n = 0;
+static hb_ref_t g_hb_acquire = nullptr;
+static hb_ref_t g_hb_release = nullptr;
+static bool g_hb_syms_init = false;
+
+static void init_hb_syms_locked() {
+    if (g_hb_syms_init) return;
+    g_hb_syms_init = true;
+    g_hb_acquire = (hb_ref_t)dlsym(RTLD_DEFAULT, "AHardwareBuffer_acquire");
+    g_hb_release = (hb_ref_t)dlsym(RTLD_DEFAULT, "AHardwareBuffer_release");
+    if (!g_hb_acquire || !g_hb_release) {
+        void* nw = dlopen("libnativewindow.so", RTLD_NOLOAD | RTLD_LAZY);
+        if (!nw) nw = dlopen("libnativewindow.so", RTLD_NOW);
+        if (nw) {
+            if (!g_hb_acquire) g_hb_acquire = (hb_ref_t)dlsym(nw, "AHardwareBuffer_acquire");
+            if (!g_hb_release) g_hb_release = (hb_ref_t)dlsym(nw, "AHardwareBuffer_release");
+        }
+    }
+    if (!g_hb_acquire || !g_hb_release) {
+        LOGW("AHardwareBuffer_acquire/release unresolved; LRU keep-alive inactive");
+    }
+}
+
+static void hb_lru_pin(void* ahb) {
+    if (!ahb) return;
+    void* evicted = nullptr;
+    pthread_mutex_lock(&g_hb_lru_lock);
+    init_hb_syms_locked();
+    if (g_hb_acquire && g_hb_release) {
+        size_t found = g_hb_lru_n;
+        for (size_t i = 0; i < g_hb_lru_n; i++) {
+            if (g_hb_lru[i] == ahb) { found = i; break; }
+        }
+        if (found < g_hb_lru_n) {
+            for (size_t i = found + 1; i < g_hb_lru_n; i++) g_hb_lru[i - 1] = g_hb_lru[i];
+            g_hb_lru[g_hb_lru_n - 1] = ahb;
+        } else {
+            g_hb_acquire(ahb);
+            if (g_hb_lru_n == HB_LRU_CAP) {
+                evicted = g_hb_lru[0];
+                for (size_t i = 1; i < HB_LRU_CAP; i++) g_hb_lru[i - 1] = g_hb_lru[i];
+                g_hb_lru[HB_LRU_CAP - 1] = ahb;
+            } else {
+                g_hb_lru[g_hb_lru_n++] = ahb;
+            }
+        }
+    }
+    pthread_mutex_unlock(&g_hb_lru_lock);
+    if (evicted) g_hb_release(evicted);
+}
+
+static from_hb_t g_real_from_hb_jni = nullptr;
+static from_hb_t g_real_from_hb_cmd = nullptr;
+static from_hb_t g_real_from_hb_cmd_ext = nullptr;
+
+static void* wrap_from_hb_jni(void* env, void* obj) {
+    void* ahb = g_real_from_hb_jni(env, obj);
+    hb_lru_pin(ahb);
+    return ahb;
+}
+static void* wrap_from_hb_cmd(void* env, void* obj) {
+    void* ahb = g_real_from_hb_cmd(env, obj);
+    hb_lru_pin(ahb);
+    return ahb;
+}
+static void* wrap_from_hb_cmd_ext(void* env, void* obj) {
+    void* ahb = g_real_from_hb_cmd_ext(env, obj);
+    hb_lru_pin(ahb);
+    return ahb;
+}
+
+static void try_hook_from_hb(const char* mod, uintptr_t got_off, from_hb_t wrapper,
+                             from_hb_t* out_real, bool* out_done) {
+    uint64_t base;
+    if (*out_done || !module_base(mod, &base)) return;
+    void** slot = (void**)(base + got_off);
+    void* old = nullptr;
+    if (addr_in_module((uint64_t)*slot, "libandroid.so") &&
+        got_redirect(base + got_off, (void*)wrapper, &old)) {
+        *out_real = (from_hb_t)old;
+        *out_done = true;
+        LOGI("hooked AHardwareBuffer_fromHardwareBuffer GOT in %s @%p (real=%p)",
+             mod, (void*)(base + got_off), old);
+    }
+}
+
 // ── install ──────────────────────────────────────────────────────────────────────────────────
 static bool g_p010_done = false, g_dlsym_done = false, g_uninit_done = false;
 static bool g_camlock_iface_done = false;   // libAlgoInterface's own camApsBufferLockPlanes slot
+static bool g_hb_jni_done = false, g_hb_cmd_done = false, g_hb_cmd_ext_done = false;
 static void try_install() {
     uint64_t base;
     if ((!g_p010_done || !g_uninit_done) && module_base("libAlgoProcess.so", &base)) {
@@ -655,25 +759,35 @@ static void try_install() {
             }
         }
     }
+    try_hook_from_hb("lib64/libAPSClient-jni.so", HB_FROM_JNI_GOT_OFF,
+                     wrap_from_hb_jni, &g_real_from_hb_jni, &g_hb_jni_done);
+    try_hook_from_hb("lib64/libAPSClient-cmd-jni.so", HB_FROM_CMD_GOT_OFF,
+                     wrap_from_hb_cmd, &g_real_from_hb_cmd, &g_hb_cmd_done);
+    try_hook_from_hb("lib64/libAPSClient-cmd-jni-extension.oplus.so", HB_FROM_CMD_EXT_GOT_OFF,
+                     wrap_from_hb_cmd_ext, &g_real_from_hb_cmd_ext, &g_hb_cmd_ext_done);
+}
+static bool required_hooks_done() {
+    return g_p010_done && g_dlsym_done && g_uninit_done && g_camlock_iface_done &&
+           g_hb_jni_done && g_hb_cmd_done;
 }
 static void* poller(void*) {
     // 25ms cadence; dlsym(ARC) happens at the first turbo capture (seconds after libAlgoInterface
     // loads), so this hooks well before it. ~10 min total budget.
-    for (int i = 0; i < 24000 &&
-         !(g_p010_done && g_dlsym_done && g_uninit_done && g_camlock_iface_done); i++) {
+    for (int i = 0; i < 24000 && !required_hooks_done(); i++) {
         try_install();
         usleep(25 * 1000);
     }
-    if (!(g_p010_done && g_dlsym_done && g_uninit_done && g_camlock_iface_done))
-        LOGW("install incomplete: p010=%d dlsym=%d uninit=%d camlock_iface=%d",
-             g_p010_done, g_dlsym_done, g_uninit_done, g_camlock_iface_done);
+    if (!required_hooks_done())
+        LOGW("install incomplete: p010=%d dlsym=%d uninit=%d camlock_iface=%d hb_jni=%d hb_cmd=%d",
+             g_p010_done, g_dlsym_done, g_uninit_done, g_camlock_iface_done,
+             g_hb_jni_done, g_hb_cmd_done);
     return nullptr;
 }
 
 __attribute__((constructor)) static void apsfixup_init() {
     LOGI("libapsfixup loaded (sm8550 APS turbo chroma/over-walk fix, pid %d)", getpid());
     try_install();                       // libAlgoProcess is loaded with us; libAlgoInterface may be too
-    if (!(g_p010_done && g_dlsym_done && g_uninit_done && g_camlock_iface_done)) {
+    if (!required_hooks_done()) {
         pthread_t t;
         if (pthread_create(&t, nullptr, poller, nullptr) == 0) pthread_detach(t);
     }
