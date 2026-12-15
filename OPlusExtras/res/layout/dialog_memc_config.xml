@@ -4,6 +4,7 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -65,7 +66,9 @@
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:hint="@string/memc_config_dialog_title">
+        android:hint="@string/memc_config_dialog_title"
+        app:helperText="@string/memc_config_helper"
+        app:placeholderText="@string/memc_config_hint">
 
         <com.google.android.material.textfield.TextInputEditText
             android:id="@+id/memc_config_input"
@@ -73,8 +76,8 @@
             android:layout_height="wrap_content"
             android:gravity="top|start"
             android:inputType="textMultiLine"
-            android:minLines="4"
-            android:maxLines="10"
+            android:minLines="2"
+            android:maxLines="4"
             android:textSize="14sp" />
 
     </com.google.android.material.textfield.TextInputLayout>

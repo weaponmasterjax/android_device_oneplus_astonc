@@ -45,6 +45,7 @@ import java.util.Random;
 import com.plattysoft.leonids.ParticleSystem;
 
 import org.lineageos.settings.FileUtils;
+import org.lineageos.settings.memc.MemcUtils;
 import org.lineageos.settings.modeswitch.*;
 import org.lineageos.settings.preferences.*;
 import org.lineageos.settings.R;
@@ -63,6 +64,7 @@ public class OPlusExtras extends PreferenceFragmentCompat
     public static final String KEY_CATEGORY_DISPLAY = "display";
     public static final String KEY_PER_APP_COLORSPACE = "per_app_colorspace";
     public static final String KEY_PER_APP_REFRESH_RATE = "per_app_refresh_rate";
+    public static final String KEY_AUTO_VIDEO_MEMC_SWITCH = "auto_video_memc";
     public static final String KEY_DC_SWITCH = "dc";
     public static final String KEY_onepulse_pwm_SWITCH = "onepulse_pwm";
     public static final String KEY_AUTO_HBM_SWITCH = "auto_hbm";
@@ -75,6 +77,7 @@ public class OPlusExtras extends PreferenceFragmentCompat
     public static final String KEY_LTPO_ADAPTIVE_REFRESH_SWITCH = "ltpo_adaptive_refresh";
     private static TwoStatePreference mAODBrightnessSwitch;
     private static TwoStatePreference mLTPOAdaptiveRefreshSwitch;
+    private TwoStatePreference mAutoVideoMemcSwitch;
     private Preference mHBMInfo;
     private int mHBMInfoClickCount = 0;
     private long mLastHBMInfoClickTime = 0;
@@ -170,6 +173,17 @@ public class OPlusExtras extends PreferenceFragmentCompat
         }
         else {
             findPreference(KEY_PER_APP_REFRESH_RATE).setVisible(false);
+        }
+
+        // Auto video MEMC
+        displayCategory = true;
+        mAutoVideoMemcSwitch = (TwoStatePreference) findPreference(KEY_AUTO_VIDEO_MEMC_SWITCH);
+        if (mAutoVideoMemcSwitch != null) {
+            mAutoVideoMemcSwitch.setChecked(MemcUtils.isAutoVideoMemcEnabled());
+            mAutoVideoMemcSwitch.setOnPreferenceChangeListener((preference, newValue) -> {
+                MemcUtils.setAutoVideoMemcEnabled((Boolean) newValue);
+                return true;
+            });
         }
 
         // DC-Dimming
@@ -564,6 +578,9 @@ public class OPlusExtras extends PreferenceFragmentCompat
         if (mLTPOAdaptiveRefreshSwitch != null) {
             mLTPOAdaptiveRefreshSwitch.setEnabled(LTPOAdaptiveRefreshSwitch.isSupported(this.getContext()));
             mLTPOAdaptiveRefreshSwitch.setChecked(LTPOAdaptiveRefreshSwitch.isCurrentlyEnabled(this.getContext()));
+        }
+        if (mAutoVideoMemcSwitch != null) {
+            mAutoVideoMemcSwitch.setChecked(MemcUtils.isAutoVideoMemcEnabled());
         }
     }
 

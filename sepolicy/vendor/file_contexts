@@ -9,8 +9,5 @@
 # AOD brightness
 /sys/kernel/oplus_display/aod_light_mode_set      u:object_r:vendor_sysfs_aod_brightness:s0
 
-# PW iris
-/vendor/bin/iris_sendconfig\.sh    u:object_r:vendor_irisconfig_exec:s0
-
 # Health HAL
 /vendor/bin/hw/android\.hardware\.health-service\.astonc    u:object_r:hal_health_default_exec:s0

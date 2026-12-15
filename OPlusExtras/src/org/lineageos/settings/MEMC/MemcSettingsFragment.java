@@ -31,6 +31,7 @@ import com.android.settingslib.applications.ApplicationsState;
 import com.android.settingslib.collapsingtoolbar.CollapsingToolbarBaseActivity;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.lineageos.settings.R;
 
@@ -421,6 +422,7 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
             ImageView iconView = view.findViewById(R.id.dialog_app_icon);
             TextView titleView = view.findViewById(R.id.dialog_app_title);
             TextView packageView = view.findViewById(R.id.dialog_app_package);
+            TextInputLayout inputLayout = view.findViewById(R.id.memc_input_layout);
             EditText input = view.findViewById(R.id.memc_config_input);
 
             if (iconView != null) {
@@ -439,10 +441,7 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
 
             MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(themedContext)
                     .setView(view)
-                    .setPositiveButton(android.R.string.ok, (d, which) -> {
-                        String value = input != null ? input.getText().toString() : "";
-                        mMemcUtils.writePackageConfig(pkg, value);
-                    })
+                    .setPositiveButton(android.R.string.ok, null)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setOnDismissListener(d -> {
                         if (position != RecyclerView.NO_POSITION) {
@@ -456,7 +455,27 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
                 });
             }
 
-            builder.show();
+            AlertDialog dialog = builder.create();
+            dialog.setOnShowListener(d -> {
+                Button positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+                if (positive != null) {
+                    positive.setOnClickListener(v -> {
+                        String value = input != null ? input.getText().toString().trim() : "";
+                        if (value.isEmpty()) {
+                            mMemcUtils.removePackageConfig(pkg);
+                            dialog.dismiss();
+                        } else if (mMemcUtils.writePackageConfig(pkg, value)) {
+                            if (inputLayout != null) {
+                                inputLayout.setError(null);
+                            }
+                            dialog.dismiss();
+                        } else if (inputLayout != null) {
+                            inputLayout.setError(getString(R.string.memc_config_invalid));
+                        }
+                    });
+                }
+            });
+            dialog.show();
         }
     }
 

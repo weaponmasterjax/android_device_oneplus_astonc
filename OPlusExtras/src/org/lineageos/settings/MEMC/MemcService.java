@@ -24,6 +24,7 @@ import org.lineageos.settings.R;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 public class MemcService extends Service {
 
@@ -43,8 +44,14 @@ public class MemcService extends Service {
     private final BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            mPreviousApp = null;
-            checkForegroundApp();
+            final String action = intent != null ? intent.getAction() : null;
+            if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                mPreviousApp = null;
+                mHandler.removeCallbacks(mCheckTaskRunnable);
+            } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                mPreviousApp = null;
+                checkForegroundApp();
+            }
         }
     };
 
@@ -77,14 +84,27 @@ public class MemcService extends Service {
     public void onDestroy() {
         mHandler.removeCallbacks(mCheckTaskRunnable);
         try {
+            if (mActivityTaskManager != null) {
+                mActivityTaskManager.unregisterTaskStackListener(mTaskListener);
+            }
+        } catch (Exception e) {
+            // ignore
+        }
+        try {
             unregisterReceiver(mIntentReceiver);
         } catch (Exception e) {
             // ignore
         }
         if (mCurrentConfigTask != null) {
-            mCurrentConfigTask.cancel(false);
+            mCurrentConfigTask.cancel(true);
         }
         mExecutor.shutdownNow();
+        try {
+            mExecutor.awaitTermination(50, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        mMemcUtils.executeDefaultConfig();
         hideNotification();
         super.onDestroy();
     }
@@ -110,7 +130,7 @@ public class MemcService extends Service {
         }
 
         if (mCurrentConfigTask != null && !mCurrentConfigTask.isDone()) {
-            mCurrentConfigTask.cancel(false);
+            mCurrentConfigTask.cancel(true);
         }
 
         if (currHasConfig) {
@@ -183,9 +203,11 @@ public class MemcService extends Service {
     private final android.app.TaskStackListener mTaskListener = new android.app.TaskStackListener() {
         @Override
         public void onTaskStackChanged() {
-            checkForegroundApp();
-            mHandler.removeCallbacks(mCheckTaskRunnable);
-            mHandler.postDelayed(mCheckTaskRunnable, 250);
+            mHandler.post(() -> {
+                checkForegroundApp();
+                mHandler.removeCallbacks(mCheckTaskRunnable);
+                mHandler.postDelayed(mCheckTaskRunnable, 250);
+            });
         }
     };
 

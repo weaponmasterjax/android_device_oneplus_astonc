@@ -232,8 +232,13 @@
 
     <!-- MEMC -->
     <string name="memc_title">独显芯片设置</string>
-    <string name="memc_summary">修改独显芯片的配置</string>
+    <string name="memc_summary">按应用配置 HWC Iris 插帧请求参数</string>
     <string name="memc_config_dialog_title">独显芯片配置</string>
+    <string name="memc_config_hint">例如：10,-1,50,-1,0,60</string>
+    <string name="memc_config_helper">逗号分隔的 258 参数（也兼容旧版 258 命令格式）</string>
+    <string name="memc_config_invalid">配置格式无效（需要 1–8 个整数，且首项不为 0）</string>
+    <string name="auto_video_memc_title">自动视频插帧</string>
+    <string name="auto_video_memc_summary">全屏 SDR 视频播放时自动启用 Iris 7P 独显插帧</string>
     <string name="memc_reset">重置</string>
     <string name="memc_reset_confirm_title">重置配置？</string>
     <string name="memc_reset_confirm_message">这会移除所有保存的应用配置并恢复默认行为。</string>

@@ -77,6 +77,12 @@
         </Preference>
 
         <SwitchPreferenceCompat
+            android:key="auto_video_memc"
+            android:title="@string/auto_video_memc_title"
+            android:summary="@string/auto_video_memc_summary"
+            android:persistent="false" />
+
+        <SwitchPreferenceCompat
             android:key="dc"
             android:title="@string/dc_mode_title"
             android:summary="@string/dc_mode_summary" />
