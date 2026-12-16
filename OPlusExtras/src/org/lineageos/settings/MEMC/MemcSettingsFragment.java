@@ -330,7 +330,6 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
         private int[] mPositions;
 
         public AllPackagesAdapter(Context context) {
-            mActivityFilter = new ActivityFilter(context.getPackageManager());
         }
 
         @Override
@@ -415,7 +414,7 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
                     context, com.google.android.material.R.style.Theme_Material3_DayNight_NoActionBar);
 
             String pkg = entry.info.packageName;
-            String existing = mMemcUtils.getConfigForPackage(pkg);
+            String existing = mMemcUtils.getEditableConfigForPackage(pkg);
 
             View view = LayoutInflater.from(themedContext).inflate(R.layout.dialog_memc_config, null);
 
@@ -444,7 +443,7 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
                     .setPositiveButton(android.R.string.ok, null)
                     .setNegativeButton(android.R.string.cancel, null)
                     .setOnDismissListener(d -> {
-                        if (position != RecyclerView.NO_POSITION) {
+                        if (position != RecyclerView.NO_POSITION && position < mEntries.size()) {
                             notifyItemChanged(position);
                         }
                     });
@@ -470,7 +469,7 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
                             }
                             dialog.dismiss();
                         } else if (inputLayout != null) {
-                            inputLayout.setError(getString(R.string.memc_config_invalid));
+                            inputLayout.setError(themedContext.getString(R.string.memc_config_invalid));
                         }
                     });
                 }
@@ -509,13 +508,12 @@ public class MemcSettingsFragment extends PreferenceFragmentCompat
 
         @Override
         public boolean filterApp(ApplicationsState.AppEntry entry) {
-            boolean show = !mAllPackagesAdapter.mEntries.contains(entry.info.packageName);
-            if (show) {
-                synchronized (mLauncherResolveInfoList) {
-                    show = mLauncherResolveInfoList.contains(entry.info.packageName);
-                }
+            if (entry == null || entry.info == null) {
+                return false;
             }
-            return show;
+            synchronized (mLauncherResolveInfoList) {
+                return mLauncherResolveInfoList.contains(entry.info.packageName);
+            }
         }
     }
 }

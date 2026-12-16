@@ -232,12 +232,12 @@
     <string name="vib_strength_summary">Define the strength of the vibrator</string>
 
     <!-- MEMC -->
-    <string name="memc_title">Per-app MEMC Configuration</string>
-    <string name="memc_summary">Configure HWC Iris MEMC request payloads on a per-app basis</string>
-    <string name="memc_config_dialog_title">MEMC configuration</string>
-    <string name="memc_config_hint">e.g. 10,-1,50,-1,0,60</string>
-    <string name="memc_config_helper">Comma-separated type-258 values (or legacy \'258 ...\' command)</string>
-    <string name="memc_config_invalid">Invalid MEMC payload (expected 1–8 integers, first non-zero)</string>
+    <string name="memc_title">Per-app Iris Configuration</string>
+    <string name="memc_summary">Configure Pixelworks Iris commands on a per-app basis</string>
+    <string name="memc_config_dialog_title">Iris configuration</string>
+    <string name="memc_config_hint">e.g. 258 4 40 -1 34 -1 3 60</string>
+    <string name="memc_config_helper">One Iris command per line: Type [count] params… (e.g. 258/267/273/47; also accepts params_x:, type:p0,p1, or legacy 258 params)</string>
+    <string name="memc_config_invalid">Invalid Iris command format (expected Type and 1–8 integer params per line, max 91 chars)</string>
     <string name="auto_video_memc_title">Auto video MEMC</string>
     <string name="auto_video_memc_summary">Automatically enable Iris 7P frame interpolation for fullscreen SDR video</string>
     <string name="memc_reset">Reset</string>

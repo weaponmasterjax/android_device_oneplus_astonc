@@ -1,13 +1,14 @@
 package org.lineageos.settings.memc;
 
+import android.app.ActivityTaskManager;
+import android.app.ActivityTaskManager.RootTaskInfo;
+import android.app.IActivityTaskManager;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.app.ActivityTaskManager;
-import android.app.ActivityTaskManager.RootTaskInfo;
-import android.app.IActivityTaskManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -33,8 +34,10 @@ public class MemcService extends Service {
     private static final int NOTIFICATION_ID = 1001;
 
     private String mPreviousApp = null;
+    private boolean mConfigActive = false;
     private MemcUtils mMemcUtils;
     private IActivityTaskManager mActivityTaskManager;
+    private KeyguardManager mKeyguardManager;
     private NotificationManager mNotificationManager;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -46,11 +49,17 @@ public class MemcService extends Service {
         public void onReceive(Context context, Intent intent) {
             final String action = intent != null ? intent.getAction() : null;
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
-                mPreviousApp = null;
-                mHandler.removeCallbacks(mCheckTaskRunnable);
-            } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
+                mHandler.removeCallbacksAndMessages(null);
+                applyConfig("");
+                mPreviousApp = "";
+            } else if (Intent.ACTION_SCREEN_ON.equals(action)
+                    || Intent.ACTION_USER_PRESENT.equals(action)) {
                 mPreviousApp = null;
                 checkForegroundApp();
+                if (Intent.ACTION_USER_PRESENT.equals(action)) {
+                    mHandler.removeCallbacks(mCheckTaskRunnable);
+                    mHandler.postDelayed(mCheckTaskRunnable, 250);
+                }
             }
         }
     };
@@ -58,6 +67,7 @@ public class MemcService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        mKeyguardManager = getSystemService(KeyguardManager.class);
         mNotificationManager = getSystemService(NotificationManager.class);
         createNotificationChannel();
 
@@ -82,7 +92,7 @@ public class MemcService extends Service {
 
     @Override
     public void onDestroy() {
-        mHandler.removeCallbacks(mCheckTaskRunnable);
+        mHandler.removeCallbacksAndMessages(null);
         try {
             if (mActivityTaskManager != null) {
                 mActivityTaskManager.unregisterTaskStackListener(mTaskListener);
@@ -104,7 +114,8 @@ public class MemcService extends Service {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        mMemcUtils.executeDefaultConfig();
+        mMemcUtils.executeDefaultConfigAsync();
+        mConfigActive = false;
         hideNotification();
         super.onDestroy();
     }
@@ -118,14 +129,17 @@ public class MemcService extends Service {
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(mIntentReceiver, filter);
     }
 
     private synchronized void applyConfig(final String packageName) {
-        boolean prevHasConfig = mPreviousApp != null && mMemcUtils.hasPackageConfig(mPreviousApp);
+        if (mExecutor.isShutdown()) {
+            return;
+        }
         boolean currHasConfig = packageName != null && mMemcUtils.hasPackageConfig(packageName);
 
-        if (mPreviousApp != null && !prevHasConfig && !currHasConfig) {
+        if (mPreviousApp != null && !mConfigActive && !currHasConfig) {
             return;
         }
 
@@ -134,9 +148,11 @@ public class MemcService extends Service {
         }
 
         if (currHasConfig) {
+            mConfigActive = true;
             showNotification(packageName);
             mCurrentConfigTask = mExecutor.submit(() -> mMemcUtils.executeConfig(packageName));
         } else {
+            mConfigActive = false;
             hideNotification();
             mCurrentConfigTask = mExecutor.submit(() -> mMemcUtils.executeDefaultConfig());
         }
@@ -188,6 +204,9 @@ public class MemcService extends Service {
 
     private void checkForegroundApp() {
         try {
+            if (mKeyguardManager != null && mKeyguardManager.isKeyguardLocked()) {
+                return;
+            }
             final RootTaskInfo info = mActivityTaskManager.getFocusedRootTaskInfo();
             if (info == null || info.topActivity == null) {
                 return;
