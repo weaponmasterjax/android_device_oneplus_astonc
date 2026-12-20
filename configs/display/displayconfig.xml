@@ -8,6 +8,11 @@
         </density>
     </densityMapping>
 
+    <lightSensor>
+        <type>android.sensor.light</type>
+        <name>Oplus FusionLight Sensor</name>
+    </lightSensor>
+
     <screenBrightnessMap interpolation="linear">
         <point><value>0.0000000000</value><nits>1.9768</nits></point>
         <point><value>0.0004883289</value><nits>1.9820</nits></point>

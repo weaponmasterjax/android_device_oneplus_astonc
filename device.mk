@@ -70,7 +70,10 @@ $(call soong_config_set,power_libperfmgr,mode_extension_lib,//$(LOCAL_PATH):libp
 
 # Sensors
 PRODUCT_PACKAGES += \
-    sensors.udfps
+    sensors.udfps \
+    vendor.oplus.hardware.displaypanelfeature-service
+
+$(call soong_config_set_bool,OPLUS_SENSORS,ENABLE_FUSIONLIGHT,true)
 
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
