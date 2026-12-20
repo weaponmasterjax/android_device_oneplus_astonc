@@ -1,0 +1,5 @@
+service vendor.oplus.hardware.displaypanelfeature-service /odm/bin/hw/vendor.oplus.hardware.displaypanelfeature-service
+    interface aidl vendor.oplus.hardware.displaypanelfeature.IDisplayPanelFeature/default
+    class hal
+    user system
+    group system
