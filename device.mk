@@ -39,6 +39,9 @@ PRODUCT_SYSTEM_PROPERTIES += \
 $(call soong_config_set,qtidisplay,pxlw_vendor_namespace,vendor/oneplus/astonc)
 $(call soong_config_set_bool,qtidisplay,pxlw_hw_iris7,true)
 
+# Device-specific settings
+$(call inherit-product, packages/apps/OPlusExtras/oplusextras.mk)
+
 # IR
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.consumerir.xml:$(TARGET_COPY_OUT_ODM)/etc/permissions/android.hardware.consumerir.xml
