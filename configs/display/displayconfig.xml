@@ -13,6 +13,11 @@
         <name>Oplus FusionLight Sensor</name>
     </lightSensor>
 
+    <colorSensor>
+        <type>qti.sensor.rgb</type>
+        <name>Oplus FusionCCT Sensor</name>
+    </colorSensor>
+
     <screenBrightnessMap interpolation="linear">
         <point><value>0.0000000000</value><nits>1.9768</nits></point>
         <point><value>0.0004883289</value><nits>1.9820</nits></point>
