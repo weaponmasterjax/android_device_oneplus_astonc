@@ -22,6 +22,7 @@ PRODUCT_PRODUCT_PROPERTIES += \
 GAPPS_ARCH := arm64
 TARGET_BOOT_ANIMATION_RES := 1200
 TARGET_HAS_UDFPS := true
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 # Inherit some common Bliss stuff.
 $(call inherit-product, vendor/bliss/config/common_full_phone.mk)
