@@ -36,7 +36,9 @@ PRODUCT_GMS_CLIENTID_BASE := android-oneplus
 
 PRODUCT_BUILD_PROP_OVERRIDES += \
     BuildDesc="qssi-user 16 BP2A.250605.015 1792383505723 release-keys" \
+    BuildSystemDesc="qssi-user 16 BP2A.250605.015 1792383505723 release-keys" \
     BuildFingerprint=OnePlus/PJE110/OP5CF9L1:16/TP1A.220905.001/U.c18fa1_1a6b5b6_19412fa:user/release-keys \
+    BuildSystemFingerprint=OnePlus/PJE110/OP5CF9L1:16/TP1A.220905.001/U.c18fa1_1a6b5b6_19412fa:user/release-keys \
     DeviceName=OP5CF9L1 \
     DeviceProduct=PJE110 \
     SystemDevice=OP5CF9L1 \
