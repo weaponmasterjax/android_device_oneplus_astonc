@@ -45,4 +45,13 @@
 
     <!-- The radius of the enrollment progress bar, in dp -->
     <integer name="config_udfpsEnrollProgressBar" translatable="false">103</integer>
+
+    <!-- Enable SIM slot change handling for dual pSIM + eSIM -->
+    <bool name="config_handle_sim_slot_change">true</bool>
+
+    <!-- Enable cross-SIM calling (Backup Calling) when Auto Data Switch is active -->
+    <bool name="config_auto_data_switch_enables_cross_sim_calling">true</bool>
+
+    <!-- Show detailed sensor placement instructions during UDFPS enrollment -->
+    <bool name="config_show_detailed_fingerprint_find_sensor_instructions">true</bool>
 </resources>
